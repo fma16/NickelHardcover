@@ -1,0 +1,3 @@
+# Preserve upstream patch context and verbatim third-party license texts.
+source/*.patch -whitespace
+source/LICENSES/*.txt -whitespace

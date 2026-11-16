@@ -1,0 +1,70 @@
+#!/bin/sh
+# Qt 5 uses a rootfs update. Qt 6 uses a Kobo-only overlay plus files copied
+# directly to USB storage; no installer may replace an existing config.ini.
+set -eu
+export LC_ALL=C
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+flavour=${1:?usage: scripts/package qt5|qt6}
+case "$flavour" in
+    qt5)
+        hook=${HOOK_LIBRARY:-$root/hook/libhardcover.so}
+        cli=${CLI_BINARY:-$root/cli/target/arm-unknown-linux-gnueabihf/release/nickel-hardcover-cli}
+        major=5
+        ;;
+    qt6)
+        hook=${HOOK_LIBRARY:-$root/hook/libhardcover-qt6.so}
+        cli=${CLI_BINARY:-$root/cli/target/qt6/arm-unknown-linux-gnueabihf/release/nickel-hardcover-cli}
+        major=6
+        ;;
+    *) echo "unsupported package flavour: $flavour" >&2; exit 1 ;;
+esac
+
+# Refuse host binaries and accidentally mixing the two Qt ABIs. readelf never
+# executes the input, so this also works outside the cross-build container.
+for binary in "$hook" "$cli"; do
+    readelf -h "$binary" | grep -Eq 'Machine: +ARM$' || {
+        echo "not an ARM ELF binary: $binary" >&2; exit 1;
+    }
+    readelf -h "$binary" | grep -Eq 'Flags:.*hard-float ABI' || {
+        echo "not an ARM hard-float binary: $binary" >&2; exit 1;
+    }
+done
+readelf -d "$hook" | grep -Fq "Shared library: [libQt${major}Core.so.${major}]" || {
+    echo "plugin is not linked against Qt $major: $hook" >&2; exit 1;
+}
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT HUP INT TERM
+if [ "$flavour" = qt5 ]; then
+    install -Dm644 "$hook" "$work/root/usr/local/Kobo/imageformats/libhardcover.so"
+    install -Dm755 "$cli" "$work/root/mnt/onboard/.adds/NickelHardcover/cli"
+    install -Dm644 "$root/hook/res/config_example.ini" "$work/root/mnt/onboard/.adds/NickelHardcover/config_example.ini"
+    tar --owner=0 --group=0 --numeric-owner -czf "$work/KoboRoot.tgz" -C "$work/root" \
+        usr/local/Kobo/imageformats/libhardcover.so \
+        mnt/onboard/.adds/NickelHardcover/cli \
+        mnt/onboard/.adds/NickelHardcover/config_example.ini
+    mv "$work/KoboRoot.tgz" "$root/KoboRoot.tgz"
+    echo "Created $root/KoboRoot.tgz (Qt 5 rootfs update)"
+else
+    install -Dm644 "$hook" "$work/overlay/imageformats/libhardcover.so"
+    mkdir -p "$work/usb/.kobo"
+    tar --owner=0 --group=0 --numeric-owner -czf "$work/usb/.kobo/Kobo.tgz" \
+        -C "$work/overlay" imageformats/libhardcover.so
+    install -Dm755 "$cli" "$work/usb/.adds/NickelHardcover/cli"
+    install -Dm644 "$root/hook/res/config_example.ini" "$work/usb/.adds/NickelHardcover/config_example.ini"
+    {
+        printf 'Bookwise Nickel / NickelHardcover\n\n'
+        cat "$root/LICENSE"
+        printf '\nNickelHook Qt 6\n\n'
+        cat "$root/hook/NickelHookQt6/LICENSE"
+        printf '\nNickelite (SDK and Qt 6 compatibility code)\n\n'
+        cat "$root/toolchain/qt6/LICENSE.nickelite"
+    } > "$work/usb/.adds/NickelHardcover/LICENSES.txt"
+    (cd "$work/usb" && zip -q -X "$work/BookwiseNickel-qt6.zip" \
+        .kobo/Kobo.tgz .adds/NickelHardcover/cli .adds/NickelHardcover/config_example.ini \
+        .adds/NickelHardcover/LICENSES.txt)
+    cp "$work/usb/.kobo/Kobo.tgz" "$root/Kobo.tgz"
+    mv "$work/BookwiseNickel-qt6.zip" "$root/BookwiseNickel-qt6.zip"
+    echo "Created $root/BookwiseNickel-qt6.zip (extract at the USB storage root; merge, do not replace folders)"
+    echo "Created $root/Kobo.tgz (plugin only, extracted by firmware under /usr/local/Kobo)"
+fi

@@ -1,11 +1,14 @@
 *.so*
 *.o
+*.d
 *.moc
 *.rcc
 *.log
 mise.local.toml
 cli/target
 KoboRoot.tgz
+Kobo.tgz
+BookwiseNickel-qt6.zip
 files
 hook/res/*.png
 hook/src/messages.h

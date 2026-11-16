@@ -23,6 +23,7 @@ public:
 
   QString contentId;
   bool notRealBook;
+  bool awaitingFirstPage = false;
   QNetworkAccessManager *network = new QNetworkAccessManager(this);
 
   void registerBook(const QString &contentId, const QString &title, const QString &author) {

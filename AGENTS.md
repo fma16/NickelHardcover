@@ -32,9 +32,8 @@ sur l'installation et l'utilisation, avec les avertissements essentiels visibles
   `highlight_books` de `readwise.sqlite`. Les suppressions sur la Kobo ne sont
   pas répercutées, et rien ne garantit que ces surlignages apparaissent dans
   Readwise Books. Ce réglage est distinct de `sync_annotations` (Hardcover).
-- Le firmware Kobo 5.x n'est pas pris en charge. Les captures de `screenshots/`
-  viennent d'une vraie Kobo en mode `dual` (build `33f2e66`) ; les refaire si
-  l'interface change.
+- Le firmware 4 utilise Qt 5 et `KoboRoot.tgz`. Les versions 5.18.270971, 6.0.274403 et 6.0.279225 utilisent le paquet Qt 6 expérimental `BookwiseNickel-qt6.zip`. Ne pas installer une variante sur l'autre famille de firmware.
+- Les captures de `screenshots/` viennent d'une vraie Kobo v4 en mode `dual` (build `33f2e66`) ; elles ne valident pas le rendu Qt 6.
 
 ## Organisation du code
 
@@ -55,7 +54,7 @@ sur l'installation et l'utilisation, avec les avertissements essentiels visibles
 | `mise.toml`, `Dockerfile`, `hook/Makefile` | Compilation ARM, génération et empaquetage |
 | `scripts/nickel-emu/` | Nickel réel émulé dans un orb : installation, pilotage tactile, captures et journaux |
 
-Utiliser les sous-modules épinglés `hook/NickelHook` et `hook/qrcodegen` ; ne pas
+Utiliser les sous-modules épinglés `hook/NickelHook` (Qt 5), `hook/NickelHookQt6` (Qt 6) et `hook/qrcodegen` ; ne pas
 les mettre à jour implicitement. Modifier les messages dans `cli/src/messages.rs`,
 puis régénérer le header C++ plutôt que de l'éditer manuellement.
 
@@ -98,10 +97,11 @@ VERSION=readwise-dev cargo clippy --manifest-path cli/Cargo.toml \
   --bin nickel-hardcover-cli --locked -- -D warnings
 ```
 
+Avec Qt 6 natif installé (`qt6-base-dev`, `qt6-base-dev-tools`), `QT_MAJOR=6 scripts/check` rejoue les mêmes contrôles avec le moc Qt 6 et C++17. Le setup prépare seulement Qt 5.
+
 `mise run format` formate Rust et C++ ; vérifier son diff et éviter les changements
 de formatage sans rapport avec la tâche. Les contrôles C++ traitent les avertissements
-comme des erreurs, sauf la dépréciation `QFlags(0)` de l'amont sous Qt 5.15, qui reste
-visible. Ne pas annoncer que tous les lints passent sur la seule base du contrôle
+comme des erreurs, sauf les dépréciations du Qt natif plus récent que celui de Kobo, qui restent visibles. Ne pas annoncer que tous les lints passent sur la seule base du contrôle
 Clippy du binaire : il ne couvre pas `--all-targets`.
 
 Les tests HTTP utilisent un serveur local simulant le contrat Readwise, **pas le
@@ -111,7 +111,7 @@ service réel**. Les contrôles natifs ne valident ni l'ABI Kobo ni le rendu. Le
 
 ## Compilation pour Kobo
 
-Prérequis : Docker opérationnel, Git et les sous-modules. Depuis la racine :
+Prérequis : Docker opérationnel, Git et les sous-modules. Pour le firmware 4, depuis la racine :
 
 ```sh
 git submodule update --init --recursive
@@ -163,9 +163,20 @@ Les deux binaires doivent être ARM, et non Linux x86. L'archive conserve les
 chemins NickelHardcover et remplace son plugin. Elle ne distribue que
 `config_example.ini`, pas `config.ini`, afin de préserver la configuration existante.
 
+Pour les firmwares 5/6, suivre [la construction du SDK Qt 6 Kobo](toolchain/qt6/README.md). `mise run build::package::qt6` s'exécute dans `bookwise-nickeltc-qt6`, pas dans NickelTC Qt 5. Il produit `BookwiseNickel-qt6.zip` à fusionner à la racine USB. Son `.kobo/Kobo.tgz` contient **uniquement** `imageformats/libhardcover.so`, relatif à `/usr/local/Kobo` ; la CLI et l'exemple de configuration sont copiés directement sous `.adds/NickelHardcover/`. Ne pas renommer `KoboRoot.tgz` en `Kobo.tgz` : leurs racines d'extraction diffèrent. Le ZIP ne distribue pas `config.ini` et ne migre aucune donnée.
+
+Les tâches mise nettoient le hook avant chaque variante. Ne pas compiler Qt 5 et Qt 6 simultanément dans le même checkout. `scripts/package` refuse les binaires hôtes et le mauvais Qt. `mise run install` reste réservé au firmware 4.
+
 <a id="etat-de-validation"></a>
 
 ### État de validation et particularités de l'environnement
+
+Le [fil du portage Qt 6](https://ampcode.com/threads/T-01a1d9b7-7811-7081-9dcb-24c0c73b19da) documente les compilations ARM Qt 5/6 et les contrôles natifs sur les deux Qt, ainsi que les essais des images officielles 4.46.23852, 5.18.270971, 6.0.274403 et 6.0.279225 sous QEMU. Les écrans et le lecteur sont réels ; les réponses de compte, recherche et critique y sont simulées. Aucun envoi à un compte réel ni installation matérielle n'a été réalisé pour ce portage. Voir le [rapport de compatibilité](https://ampcode.com/artifacts/compatibilite-kobo-v4-v6-b8cf5151-307f-4bde-ab7b-ff15e8aecfdd) pour les cas exercés et leurs limites.
+
+- Qt 6 peut renvoyer 0 % avant de restaurer le livre : attendre le premier `pageChanged` avant d'établir la progression initiale. Connecter ce signal avant `setVolume` quand la vue existe déjà, sinon le premier événement est perdu. `readerDoneLoading` peut encore précéder la restauration de la progression.
+- Suivre le `QStackedLayout` commun aux versions : v4/v5 l'encapsulent dans `QStackedWidget`, v6 peut utiliser directement un `QWidget`. Ne pas perdre la sortie de lecture ni l'initialisation Hardcover seul.
+- Une annotation créée en v4 stocke `Hidden` comme texte `'false'` ; l'essai v6 le stocke comme entier `0`. Les deux filtres de la CLI acceptent les deux formes, sans exporter `'true'`/`1`. En v6, texte et note ont été lus réellement ; la position facultative manque lorsque `Bookmark.ContentID` et les UUID de chapitre ne se joignent pas. Ne pas inventer de correspondance.
+- Les annotations perdues lors d'une mise à jour du firmware Kobo ne sont pas récupérables par Bookwise. Les avertissements et limites utilisateur restent dans le README.
 
 Le [fil d'intégration](https://ampcode.com/threads/T-01a197ca-d75a-72f4-9df7-1cdf97aa50a5)
 rapporte une archive ARM effectivement construite et installée sur une Kobo
@@ -270,6 +281,26 @@ matérielle.
 <a id="nickel-emule"></a>
 
 ## Tester sur Nickel émulé depuis un orb
+
+### Firmwares 5/6 (Qt 6, VNC)
+
+Construire le paquet et le [backend VNC corrigé](toolchain/qt6/README.md#backend-vnc-réservé-à-lémulation), puis préparer un invité séparé. Prérequis hôtes : `qemu-user-static`, `zstd`, `unzip`, `e2fsprogs`, `curl` et `sudo` pour l'enregistrement binfmt. `setup-qt6.sh` vérifie les SHA-256 du ZIP officiel et de `libnickel`, extrait le rootfs et crée un profil sideloaded sans compte Kobo ; il conserve les données existantes de cet invité.
+
+```sh
+export EMU="$HOME/emu-6.0.279225"
+VNC_PLUGIN="$PWD/.amp/in/qt6-vnc/libqvnc-repaint.so" scripts/nickel-emu/setup-qt6.sh 6.0.279225
+scripts/nickel-emu/install.sh BookwiseNickel-qt6.zip
+scripts/nickel-emu/run-qt6.sh
+# Arrêt : amp orb service stop nickel-qt6
+```
+
+- Versions admises : `5.18.270971`, `6.0.274403`, `6.0.279225`. Choisir un `$EMU` distinct pour chacune ; un seul invité Qt 6 à la fois (port VNC 5900, écran 1072×1448). `plog.sh`, `hw.sh` et `in.sh` utilisent `$EMU`. L'invité Qt 6 n'utilise pas `emushim.c`, `touch.py` ni `shot.sh` : piloter et capturer avec un client VNC (par exemple `vncdo`). Ne pas exposer le VNC sans authentification sur un réseau public.
+- Ne pas ajouter `--single-process` aux options QtWebEngine : Nickel 5 ouvre plusieurs profils et avorte avec « Single mode supports only single profile ». Cette limite concerne l'émulateur, pas le paquet installé sur Kobo.
+- Un cycle USB via `hw.sh` déclenche l'import ; confirmer les dialogues avant les taps. Pour les annotations KEPUB, fournir un livre avec des `koboSpan` : le générateur historique `mkepub.py` sans spans n'a pas enregistré le surlignage essayé en v4.
+- `stop.sh` du v4 termine tous les processus QEMU ARM : arrêter le service `nickel-qt6` avant de lancer v4. Les deux familles ne doivent pas tourner simultanément avec ce script.
+- Les comptes et API externes ne sont pas simulés par ces scripts. Pour un essai sans envoi, rester déconnecté ou utiliser une CLI factice dans l'invité jetable. Ne pas lancer `mkconfig.sh` avec les comptes de test réels sans autorisation d'écriture.
+
+### Firmware 4 (Qt 5, framebuffer simulé)
 
 `scripts/nickel-emu/` exécute le vrai Nickel **4.46.23852** (Kobo Libra Colour,
 `monza`, `mt8113t-ntx`) dans l'orb et y charge l'archive ARM non modifiée : QEMU

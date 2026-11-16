@@ -27,6 +27,7 @@ Q_SIGNALS:
 };
 static Wireless wireless;
 static QWidget *view;
+static bool readingViewPresent = true;
 static int percentage;
 static CLI *pending[2] = {};
 static bool pendingSilent[2] = {};
@@ -35,7 +36,7 @@ extern "C" void nh_log(const char *, ...) {}
 MainWindowController *(*MainWindowController__sharedInstance)() = []() -> QObject * { return &wireless; };
 QWidget *(*MainWindowController__currentView)(MainWindowController *) = [](QObject *) { return view; };
 QWidget *(*MainWindowController__viewWithObjectName)(MainWindowController *, const QString &) =
-    [](QObject *, const QString &) -> QWidget * { return nullptr; };
+    [](QObject *, const QString &) -> QWidget * { return readingViewPresent ? view : nullptr; };
 WirelessManager *(*WirelessManager__sharedInstance)() = []() -> QObject * { return &wireless; };
 int (*ReadingView__getCalculatedReadProgress)(QWidget *) = [](QWidget *) { return percentage; };
 QString getDeviceModel() { return "Kobo Libra Colour"; }
@@ -156,7 +157,12 @@ int main(int argc, char **argv) {
     ctl->currentViewIndexChanged(1);
   };
 
-  enter(50);
+  // Qt 6 can report 0% until its asynchronous reader has restored the page.
+  ctl->awaitingFirstPage = true;
+  enter(0);
+  percentage = 50;
+  readingView.pageChanged(50);
+  QThread::msleep(2);
   percentage = 54;
   readingView.pageChanged(54);
   close();
@@ -187,6 +193,14 @@ int main(int argc, char **argv) {
   readingView.pageChanged(99);
   complete(false, true); // Hardcover still rounds 99 to 100 and disables itself.
   close();
+  files = spool.entryList({"*.json"}, QDir::Files);
+  assert(files.size() == 2); // Resuming an existing reader after sleep needs no reload.
+  file.close();
+  file.setFileName(spool.filePath(files.last()));
+  assert(file.open(QIODevice::ReadOnly));
+  session = QJsonDocument::fromJson(file.readAll()).object();
+  assert(session["percent_at_start"].toDouble() == 0.98);
+  assert(session["percent_at_end"].toDouble() == 0.99);
   complete(true, false); // Readwise failure cannot undo Hardcover's success.
   assert(settings->getLastProgress("book", false) == 100);
   assert(settings->getLastProgress("book", true) == 54);
@@ -211,11 +225,24 @@ int main(int argc, char **argv) {
   close();
   complete(false, false, CLI::Network);
   complete(true, false, CLI::Network);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  // Qt 6 can push the next reader before setVolume replaces the previous book.
+  // That view's progress must not overwrite a pending retry for the old book.
+  readingViewPresent = false;
+  view->setObjectName("HomeView");
+  ctl->currentViewIndexChanged(1);
+  readingViewPresent = true;
+  enter(7);
+#endif
   wireless.networkConnected();
   complete(true, true);
   complete(false, true);
   assert(settings->getLastProgress("offline", false) == 43);
   assert(!pending[false] && !pending[true]);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  percentage = 43;
+  readingView.pageChanged(43); // The reader now restores the actual book.
+#endif
 
   // Manual sync works even when per-book automatic sync is disabled.
   enter(46);

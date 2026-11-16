@@ -11,7 +11,8 @@ straight from the reading menu.
 > **Before you start**
 >
 > - This is an **experimental release**. Back up your Kobo data before installing.
-> - **Kobo firmware 5.x is not supported.** The Kobo Mini (2012) is not supported either.
+> - **Firmware 4 and firmware 5/6 need different packages.** Check the exact versions below; do not rename one package to install it on another firmware.
+> - The Kobo Mini (2012) is not supported.
 > - NickelMenu is **not** required.
 
 ## Contents
@@ -61,9 +62,10 @@ book** (putting the Kobo to sleep counts as closing).
 
 Already comfortable with Kobo plugins? Here is the whole process in short:
 
-1. Download `KoboRoot.tgz` from the
-   [latest release](https://github.com/fma16/NickelHardcover/releases/latest),
-   copy it into `.kobo/` on your Kobo and eject it.
+1. Get the [package matching your firmware](#step-1--check-the-requirements).
+   For firmware 4, copy `KoboRoot.tgz` into `.kobo/`. For firmware 5/6, extract
+   `BookwiseNickel-qt6.zip` onto the Kobo's USB drive, merging existing folders.
+   Safely eject the Kobo and wait for the update.
 2. Edit `.adds/NickelHardcover/config.ini` and set `provider` to `dual`,
    `hardcover` or `readwise`.
 3. For Readwise, paste your token from <https://readwise.io/access_token> into
@@ -78,22 +80,41 @@ The steps below explain each of these in detail.
 
 You need:
 
-- [ ] A Kobo on firmware **4.x** (this fork was tested on **4.46.23852**).
+- [ ] A Kobo running a firmware listed below.
 - [ ] A USB cable and a computer.
 - [ ] A **Hardcover** account and/or a **Readwise** account with access to
       Readwise Books.
 - [ ] Wi-Fi on the Kobo to upload data (reading offline works fine).
-- [ ] The **`KoboRoot.tgz` of this fork**.
+- [ ] The **matching package of this fork**.
 
-> **Where do I get `KoboRoot.tgz`?** Download it from the
-> [latest release](https://github.com/fma16/NickelHardcover/releases/latest) of
-> this fork. Downloads from the original NickelHardcover project **do not include
-> Readwise**. To build it yourself, follow the developer
-> [build instructions](AGENTS.md#compilation-pour-kobo).
+| Firmware | Package | Runtime |
+| --- | --- | --- |
+| 4.x, tested on 4.46.23852 | `KoboRoot.tgz` | Qt 5 |
+| 5.18.270971 | `BookwiseNickel-qt6.zip` | Qt 6 |
+| 6.0.274403, 6.0.279225 | `BookwiseNickel-qt6.zip` | Qt 6 |
 
-**Testing status:** this fork has only been tried on one Kobo. See the
-[validation status and known limitations](AGENTS.md#etat-de-validation) before
-relying on it.
+Get packages from this fork's [releases](https://github.com/fma16/NickelHardcover/releases)
+when available, or follow the [build instructions](AGENTS.md#compilation-pour-kobo).
+An older release containing only `KoboRoot.tgz` does **not** support firmware 5/6.
+Downloads from the original NickelHardcover project **do not include Readwise**.
+
+**Testing status:** physical-device results concern firmware 4 only. Firmware 5/6
+support is experimental; other versions and models are not certified. See the
+[validation status and known limitations](AGENTS.md#etat-de-validation). Upgrading
+Kobo's firmware itself is outside these installation instructions.
+
+**Firmware 5/6 caveats:**
+
+- Kobo [documents lost annotations and reading data after some firmware upgrades](https://help.kobo.com/hc/en-us/articles/43753873356055-Missing-books-reading-stats-or-notes-after-Kobo-software-update).
+  Back up before upgrading. This plugin cannot recover deleted Kobo data; do not
+  downgrade, reset or sign out to try to recover it.
+- New Qt 6 annotations are read from `KoboReader.sqlite`, including numeric
+  `Hidden = 0`. Text and notes were checked on a sideloaded KEPUB in firmware
+  6.0.279225. Their optional position may be missing because the new reader's
+  chapter identifiers no longer match the annotation identifiers.
+- EPUB/PDF, migrated annotations, Kobo OAuth/QR sign-in, hardware sleep/wake,
+  Wi-Fi reconnection and scheduled sync still need firmware 5/6 device testing.
+  Emulator checks do not certify these functions or real service delivery.
 
 ## Step 2 — Install the plugin
 
@@ -105,9 +126,18 @@ relying on it.
 3. **Back up** these to your computer:
    - `.kobo/KoboReader.sqlite`;
    - the `.adds/NickelHardcover/` folder, if it already exists.
-4. **Copy `KoboRoot.tgz` into the `.kobo/` folder.** Do not extract it.
+4. Install the package for your firmware:
+   - **Firmware 4:** copy `KoboRoot.tgz` into `.kobo/`. Do not extract it.
+   - **Firmware 5/6:** extract `BookwiseNickel-qt6.zip` to the **root of the Kobo
+     USB drive**. Merge `.kobo` and `.adds` with their existing folders; never
+     replace or delete those folders. The result must include `.kobo/Kobo.tgz`
+     and `.adds/NickelHardcover/cli`. Do not extract the inner `Kobo.tgz`.
 5. **Safely eject** the Kobo, unplug it and wait for it to restart. The
    installation happens during this restart.
+
+Do not stage another plugin or firmware update at the same time. In particular,
+finish any pending `.kobo/Kobo.tgz`, `.kobo/KoboRoot.tgz` or `.kobo/update.tar`
+update before installing this package.
 
 > **Already using NickelHardcover?** This fork replaces it and uses the same
 > folders. Install over it directly: your settings and Hardcover sign-in are kept.
@@ -423,8 +453,12 @@ be selected. No cookies or credentials are sent to cover servers.
 
 ## Updating, switching mode and uninstalling
 
-**Updating:** repeat [Step 2](#step-2--install-the-plugin) with the new
-`KoboRoot.tgz`. No need to uninstall first; your configuration is kept.
+**Updating:** repeat [Step 2](#step-2--install-the-plugin) with the new package
+matching your current firmware. No need to uninstall first; your configuration,
+book links and pending Readwise sessions are kept. After a Kobo firmware upgrade,
+the plugin may need reinstalling. Moving from firmware 4 to 5/6 requires the Qt 6
+package, not the old `KoboRoot.tgz`. This plugin does not migrate or downgrade Kobo
+firmware or its databases.
 
 **Going back to one service:** set `provider = hardcover` or `provider = readwise`,
 then close and reopen the book. The other service stops syncing but keeps its
@@ -441,7 +475,10 @@ deleted or transferred to Hardcover.
 
 Thanks to StrayRose for [NickelHardcover](https://codeberg.org/StrayRose/NickelHardcover)
 and to pgaskin for [NickelHook](https://github.com/pgaskin/NickelHook) and
-[NickelTC](https://github.com/pgaskin/NickelTC). The project is distributed under the
+[NickelTC](https://github.com/pgaskin/NickelTC). The Qt 6 build uses the pinned
+[Nickelite NickelHook fork](https://github.com/open-source-arena/NickelHook) and
+[Kobo Qt 6 SDK](https://github.com/open-source-arena/Nickelite/tree/main/toolchain/qt6).
+The project is distributed under the
 [MIT license](LICENSE), with the original copyright preserved.
 
 Build instructions, tests, architecture and technical details are in

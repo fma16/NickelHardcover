@@ -52,7 +52,7 @@ KeyboardReceiver *construct_KeyboardReceiver(QTextEdit *textEdit);
 typedef QWidget KeyboardFrame;
 typedef QObject SearchKeyboardController;
 extern SearchKeyboardController *(*KeyboardFrame__createKeyboard)(KeyboardFrame *__this, int keyboardScript,
-                                                                  QLocale locale);
+                                                                  const QLocale &locale);
 extern void (*SearchKeyboardController__setReceiver)(SearchKeyboardController *__this, KeyboardReceiver *receiver,
                                                      bool idk);
 extern void (*SearchKeyboardController__setGoText)(SearchKeyboardController *__this, QString const &text);

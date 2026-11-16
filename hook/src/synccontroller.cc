@@ -34,6 +34,13 @@ void SyncController::currentViewIndexChanged(int index) {
     finishReadwiseSession();
   }
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+  // The next ReadingView can appear before setVolume updates contentId.
+  // Preserve pending progress until that book restores its first page.
+  if (MainWindowController__viewWithObjectName(mwc, "ReadingView") == nullptr)
+    awaitingFirstPage = true;
+#endif
+
   if (name != lastViewName) {
     currentViewChanged(name);
   }
@@ -61,7 +68,7 @@ void SyncController::currentViewIndexChanged(int index) {
   if (name == "ReadingView") {
     beginReadwiseSession(cv);
     for (SyncQueue *queue : {hardcoverQueue, readwiseQueue}) {
-      if (queue->enabled(contentId))
+      if (!awaitingFirstPage && queue->enabled(contentId))
         queue->updateReadProgress(contentId);
     }
 
@@ -78,6 +85,7 @@ void SyncController::pageChanged() {
     return;
   }
 
+  awaitingFirstPage = false;
   Settings *settings = Settings::getInstance();
 
   if (readwiseQueue->available()) {
@@ -168,7 +176,7 @@ void SyncController::manualSync() {
 
 void SyncController::beginReadwiseSession(QWidget *view) {
   Settings *settings = Settings::getInstance();
-  if (!readwiseQueue->available() || notRealBook || view->objectName() != "ReadingView")
+  if (awaitingFirstPage || !readwiseQueue->available() || notRealBook || view->objectName() != "ReadingView")
     return;
   BookInfo book = getBookInfo(contentId);
   readwise.begin(contentId, book.title, book.author, settings->getLinkedId(contentId, true), getDeviceModel(),

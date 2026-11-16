@@ -61,7 +61,7 @@ void SyncQueue::networkConnected() {
   if (retryQueue.isEmpty() || !Settings::getInstance()->getRetryOnNetwork())
     return;
 
-  nh_log("Retrying %d items", retryQueue.size());
+  nh_log("Retrying %lld items", static_cast<long long>(retryQueue.size()));
 
   foreach (const QString &value, retryQueue) {
     queue.insert(value);

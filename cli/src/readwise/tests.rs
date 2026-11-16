@@ -729,14 +729,15 @@ fn highlights_are_sent_in_order_resent_after_a_failure_and_edited_notes_are_patc
       "CREATE TABLE content (ContentId TEXT, BookId TEXT, BookTitle TEXT, Title TEXT, Attribution TEXT,
         WordCount INTEGER, VolumeIndex INTEGER, ISBN TEXT);
       CREATE TABLE Bookmark (BookmarkID TEXT, VolumeID TEXT, ContentId TEXT, Text TEXT, Annotation TEXT,
-        DateCreated TEXT, DateModified TEXT, ChapterProgress REAL, Hidden TEXT);
+        DateCreated TEXT, DateModified TEXT, ChapterProgress REAL, Hidden BOOL);
       INSERT INTO content VALUES ('{book}', NULL, NULL, 'Moby Dick', 'Herman Melville', -1, -1, NULL),
         ('ch1', '{book}', 'Moby Dick', 'Loomings', NULL, 1000, 1, NULL),
         ('ch2', '{book}', 'Moby Dick', 'The Carpet-Bag', NULL, 3000, 2, NULL);
       INSERT INTO Bookmark VALUES
-        ('later', '{book}', 'ch2', '  Whaling voyage  ', 'Fate', '2026-09-10T20:14:05.000', '', 0.5, 'false'),
+        ('later', '{book}', 'ch2', '  Whaling voyage  ', 'Fate', '2026-09-10T20:14:05.000', '', 0.5, 0),
         ('first', '{book}', 'ch1', 'Call me Ishmael.', '', '2026-09-11T08:00:00.000', '', 0.2, 'false'),
         ('hidden', '{book}', 'ch1', 'Deleted on the Kobo', NULL, '2026-09-11T09:00:00.000', '', 0.3, 'true'),
+        ('hidden-int', '{book}', 'ch2', 'Deleted in Qt6', NULL, '2026-09-11T09:00:00.000', '', 0.3, 1),
         ('blank', '{book}', 'ch1', '   ', NULL, '2026-09-11T09:30:00.000', '', 0.4, 'false');"
     ))
     .unwrap();

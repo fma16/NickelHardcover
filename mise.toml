@@ -13,36 +13,48 @@ run = 'cargo run -q -- ../src/messages.rs > ../../hook/src/messages.h'
 [tasks.'build::cli']
 description = 'Build the rust CLI'
 dir = 'cli'
-run = 'cargo build --release --target=arm-unknown-linux-gnueabihf'
+run = 'cargo build --release --target=arm-unknown-linux-gnueabihf --locked'
 
 [tasks.'build::hook']
 description = 'Build the nickel QT plugin'
 depends = ['build::codegen']
 dir = 'hook'
-run = 'make'
+# Objects and generated moc/rcc files are shared; never reuse another Qt ABI.
+run = 'make clean && make NH_QT_MAJOR=5'
 
 [tasks.'build::package']
 description = 'Package files into installable KoboRoot.tgz'
 depends = ['build::hook', 'build::cli']
-run = '''
-#!/usr/bin/env sh
-mkdir KoboRoot
-cd KoboRoot
-mkdir -p usr/local/Kobo/imageformats/ mnt/onboard/.adds/NickelHardcover
-cp ../hook/libhardcover.so                                                usr/local/Kobo/imageformats/
-cp ../cli/target/arm-unknown-linux-gnueabihf/release/nickel-hardcover-cli mnt/onboard/.adds/NickelHardcover/cli
-cp ../hook/res/config_example.ini                                         mnt/onboard/.adds/NickelHardcover
-tar -vczf ../KoboRoot.tgz . | grep '[^/]$'
-cd ..
-rm -r KoboRoot
-'''
+run = 'scripts/package qt5'
+
+[tasks.'build::qt6']
+description = 'Build the Qt 6 USB bundle in the Kobo Qt 6 toolchain container'
+run = 'docker run --rm -v "$PWD:$PWD" -w "$PWD" -u "$(id -u):$(id -g)" -e HOME=/tmp bookwise-nickeltc-qt6 mise run build::package::qt6'
+
+[tasks.'build::cli::qt6']
+description = 'Build the CLI against the Qt 6 firmware sysroot'
+dir = 'cli'
+env = { CARGO_TARGET_ARM_UNKNOWN_LINUX_GNUEABIHF_LINKER = 'arm-kobo-linux-gnueabihf-gcc', CC_arm_unknown_linux_gnueabihf = 'arm-kobo-linux-gnueabihf-gcc', AR_arm_unknown_linux_gnueabihf = 'arm-kobo-linux-gnueabihf-ar', CARGO_TARGET_DIR = 'target/qt6' }
+run = 'cargo build --release --target=arm-unknown-linux-gnueabihf --locked'
+
+[tasks.'build::hook::qt6']
+description = 'Build the Qt 6 hook (clean before changing Qt ABI)'
+depends = ['build::codegen']
+dir = 'hook'
+run = 'make NH_QT_MAJOR=6 clean && make NH_QT_MAJOR=6 && cp libhardcover.so libhardcover-qt6.so'
+
+[tasks.'build::package::qt6']
+description = 'Package Kobo.tgz and the non-destructive Qt 6 USB bundle'
+depends = ['build::hook::qt6', 'build::cli::qt6']
+run = 'scripts/package qt6'
 
 [tasks.clean]
 description = 'Remove all build artifacts'
 run = [
+  'cd hook && make NH_QT_MAJOR=6 clean',
   'cd hook && make clean',
   'cd cli && cargo clean',
-  'rm -fv KoboRoot.tgz',
+  'rm -fv KoboRoot.tgz Kobo.tgz BookwiseNickel-qt6.zip hook/libhardcover-qt6.so',
 ]
 
 [tasks.dump]
@@ -100,3 +112,15 @@ run = 'docker run --volume="$PWD:$PWD" --workdir="$PWD" -u $(id --user):$(id --g
 [tasks.'toolchain::build']
 description = 'Build the toolchain docker image'
 run = 'docker buildx build . --tag strayrose/nickeltc'
+
+[tasks.'toolchain::qt6']
+description = 'Build the Kobo Qt 6.5.2 SDK and Bookwise build tools'
+run = 'docker build --target bookwise -t bookwise-nickeltc-qt6 -f toolchain/qt6/Dockerfile toolchain/qt6'
+
+[tasks.'toolchain::qt6::vnc']
+description = 'Build the emulator-only repaint/touch VNC plugin (never packaged)'
+run = '''
+docker build --target build -t bookwise-qt6-sdk-build -f toolchain/qt6/Dockerfile toolchain/qt6
+mkdir -p .amp/in/qt6-vnc
+docker run --rm --network none -v "$PWD/toolchain/qt6/rebuild-vnc.sh:/rebuild-vnc.sh:ro" -v "$PWD/.amp/in/qt6-vnc:/out" bookwise-qt6-sdk-build sh /rebuild-vnc.sh
+'''

@@ -2,19 +2,25 @@
 set -euo pipefail
 # Compile the production sources with storage paths redirected into disposable
 # data. Nickel symbols and CLI completion are simulated by the test harness.
+QT_MAJOR=${QT_MAJOR:-5}
+case "$QT_MAJOR" in
+  5) moc=${MOC:-moc}; cxx_standard=gnu++11; nickelhook=hook/NickelHook ;;
+  6) moc=${MOC:-$(pkg-config --variable=libexecdir Qt6Core)/moc}; cxx_standard=gnu++17; nickelhook=hook/NickelHookQt6 ;;
+  *) echo 'QT_MAJOR must be 5 or 6' >&2; exit 1 ;;
+esac
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 cp -R hook/src "$scratch/src"
 cp hook/tests/dualsync.cc "$scratch/dualsync.cc"
 sed -i "s|/mnt/onboard|$scratch/onboard|g" "$scratch/src/files.h"
 for header in cli settings syncqueue synccontroller; do
-  moc "$scratch/src/$header.h" -o "$scratch/moc_$header.cc"
+  "$moc" "$scratch/src/$header.h" -o "$scratch/moc_$header.cc"
 done
-moc "$scratch/dualsync.cc" -o "$scratch/dualsync.moc"
-g++ -std=gnu++11 -fPIC -Wall -Wextra -Werror \
-  -Ihook/NickelHook $(pkg-config --cflags Qt5Widgets Qt5Network) \
+"$moc" "$scratch/dualsync.cc" -o "$scratch/dualsync.moc"
+g++ -std="$cxx_standard" -fPIC -Wall -Wextra -Werror \
+  -I"$nickelhook" $(pkg-config --cflags Qt${QT_MAJOR}Widgets Qt${QT_MAJOR}Network) \
   "$scratch/dualsync.cc" "$scratch"/moc_*.cc \
   "$scratch/src/settings.cc" "$scratch/src/syncqueue.cc" \
   "$scratch/src/synccontroller.cc" "$scratch/src/readwisesessions.cc" \
-  $(pkg-config --libs Qt5Widgets Qt5Network) -o "$scratch/test"
+  $(pkg-config --libs Qt${QT_MAJOR}Widgets Qt${QT_MAJOR}Network) -o "$scratch/test"
 QT_QPA_PLATFORM=offscreen "$scratch/test"

@@ -4,3 +4,6 @@
 [submodule "hook/qrcodegen"]
 	path = hook/qrcodegen
 	url = https://github.com/nayuki/QR-Code-generator.git
+[submodule "hook/NickelHookQt6"]
+	path = hook/NickelHookQt6
+	url = https://github.com/open-source-arena/NickelHook.git
