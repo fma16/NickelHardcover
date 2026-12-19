@@ -391,7 +391,10 @@ Limites de l'émulation :
   le fournisseur pour exécuter une requête.
 - L'activation automatique est propre à chaque livre **et service**. Les seuils,
   l'heure quotidienne et `retry_on_network` sont communs, mais évalués avec la
-  progression du service concerné. La désactivation Hardcover à la fin du livre
+  progression du service concerné, et seulement vers l'avant : un retour en
+  arrière (table des matières, image) ne déclenche aucune synchronisation
+  automatique (lecture, fermeture, alarme) ; seul l'envoi manuel peut transmettre
+  une position antérieure. La désactivation Hardcover à la fin du livre
   ne doit pas désactiver Readwise. Un envoi manuel ne requiert pas l'auto-sync.
 - Hardcover conserve le minimum de 2 %, l'arrondi de 99 % à 100 % et la
   désactivation de son auto-sync à 100 %. Ne pas appliquer ces règles à Readwise.

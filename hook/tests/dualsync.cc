@@ -110,6 +110,10 @@ int main(int argc, char **argv) {
         assert(first.checkThreshold("fresh", 20));
         settings->setLastProgress("fresh", 0, readwise);
         assert(first.checkThreshold("fresh", 50)); // A real saved zero is not an absent baseline.
+        // Jumping back through the table of contents is not reading progress.
+        settings->setLastProgress("fresh", 90, readwise);
+        assert(!first.checkThreshold("fresh", 20));
+        assert(!first.checkThreshold("fresh", 1)); // Nor on close or for the daily alarm.
       }
     } else if (scenario == "deferred-manual") {
       percentage = 42;

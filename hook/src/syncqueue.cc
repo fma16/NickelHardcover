@@ -44,9 +44,12 @@ void SyncQueue::updateReadProgress(const QString &contentId) {
 }
 
 bool SyncQueue::checkThreshold(const QString &contentId, int threshold) const {
+  // Only forward progress triggers automatic syncs: a jump back (table of
+  // contents, image) must not send an earlier position. Manual sync still can.
   return threshold > 0 && progress.value(contentId) > 0 &&
-         abs(Settings::getInstance()->getLastProgress(contentId, readwise, initialProgress.value(contentId)) -
-             progress.value(contentId)) >= threshold;
+         progress.value(contentId) -
+                 Settings::getInstance()->getLastProgress(contentId, readwise, initialProgress.value(contentId)) >=
+             threshold;
 }
 
 void SyncQueue::networkConnected() {
