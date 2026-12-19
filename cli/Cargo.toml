@@ -10,7 +10,6 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.103"
 argh = "0.1.13"
-cookie_store = "0.22.1"
 graphql_client = "0.16.0"
 itertools = "0.14.0"
 log = "0.4.32"
