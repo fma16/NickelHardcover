@@ -25,4 +25,8 @@ private:
   QDateTime started;
   int startProgress = 0;
   int endProgress = 0;
+  // Where the previous interval of this book ended, so returning there after a
+  // jump back (table of contents, image) is not counted as reading.
+  QString lastContentId;
+  int reached = 0;
 };

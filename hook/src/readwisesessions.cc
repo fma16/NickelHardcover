@@ -10,7 +10,8 @@ void ReadwiseSessions::begin(const QString &contentId, const QString &title, con
   if (active())
     return;
   started = QDateTime::currentDateTimeUtc();
-  startProgress = endProgress = qBound(0, progress, 100);
+  endProgress = qBound(0, progress, 100);
+  startProgress = contentId == lastContentId ? qMax(endProgress, reached) : endProgress;
   data = QJsonObject();
   data.insert("content_id", contentId);
   data.insert("title", title);
@@ -45,6 +46,11 @@ bool ReadwiseSessions::finish(bool save) {
     if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
       return false;
   }
+  if (contentId() != lastContentId) {
+    lastContentId = contentId();
+    reached = 0;
+  }
+  reached = qMax(reached, endProgress);
   started = QDateTime();
   return true;
 }

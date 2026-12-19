@@ -62,6 +62,25 @@ int main(int argc, char **argv) {
   assert(sessions.finish(false)); // Auto-sync disabled: do not persist.
   assert(QDir(dir.path()).entryList({"*.json"}, QDir::Files).size() == 2);
 
+  // The table of contents leaves ReadingView: the next interval starts at the
+  // chapter picked (2%), then "Back to page" returns to 50%. Not reading.
+  sessions.begin("book-c", "Title", "Author", "", "", false, 2);
+  sessions.observe(50);
+  QThread::msleep(2);
+  assert(sessions.finish(true));
+  assert(QDir(dir.path()).entryList({"*.json"}, QDir::Files).size() == 2);
+  sessions.begin("book-c", "Title", "Author", "", "", false, 2);
+  sessions.observe(52);
+  QThread::msleep(2);
+  assert(sessions.finish(true));
+  files = QDir(dir.path()).entryList({"*.json"}, QDir::Files, QDir::Name);
+  assert(files.size() == 3);
+  QFile resumed(QDir(dir.path()).filePath(files.last()));
+  assert(resumed.open(QIODevice::ReadOnly));
+  data = QJsonDocument::fromJson(resumed.readAll()).object();
+  assert(data["percent_at_start"].toDouble() == 0.50);
+  assert(data["percent_at_end"].toDouble() == 0.52);
+
   QFile blocked(dir.filePath("not-a-directory"));
   assert(blocked.open(QIODevice::WriteOnly));
   blocked.close();

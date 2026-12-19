@@ -466,7 +466,10 @@ Limites de l'émulation :
   Hardcover ne suffit pas. `Sync now` envoie aussi les sessions Readwise persistées
   des autres livres.
 - Convertir la progression Kobo entière 0–100 en fraction 0–1. Ignorer les
-  intervalles sans avancée, y compris les retours en arrière. Ne pas arrondir
+  intervalles sans avancée, y compris les retours en arrière. La table des
+  matières ouvre une vue `N3Dialog` qui ferme l'intervalle : le suivant du même
+  livre part donc au plus bas de la fin du précédent, pour que « Back to page »
+  ne compte pas comme une lecture éclair. Ne pas arrondir
   99 % à 100 % ; le statut terminé automatique exige exactement 1.0.
 - Les horodatages sont en UTC ; le fuseau du profil Readwise est utilisé côté
   service. La vue laissée ouverte sans lecture et les sauts de pages peuvent
