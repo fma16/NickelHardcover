@@ -321,9 +321,12 @@ mod tests {
     let shutdown = stop.clone();
     let server = thread::spawn(move || {
       let mut connections = Vec::new();
-      while !shutdown.load(Ordering::SeqCst) {
+      loop {
         match listener.accept() {
           Ok((stream, _)) => connections.push(stream),
+          // Stop only once the backlog is empty: a slow server thread must
+          // still count connections the kernel queued before the requests ended.
+          Err(error) if error.kind() == std::io::ErrorKind::WouldBlock && shutdown.load(Ordering::SeqCst) => break,
           Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => sleep(Duration::from_millis(1)),
           Err(error) => panic!("{error}"),
         }
@@ -333,7 +336,9 @@ mod tests {
     let mut context = AppContext {
       agent: ureq::Agent::config_builder()
         .proxy(Some(proxy))
-        .timeout_global(Some(Duration::from_millis(100)))
+        // With a timeout, ureq resolves even 127.0.0.1 on a helper thread
+        // under the same deadline; leave a busy machine time to connect.
+        .timeout_global(Some(Duration::from_millis(500)))
         .http_status_as_error(false)
         .build()
         .into(),
