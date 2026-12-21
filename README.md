@@ -238,7 +238,9 @@ the plugin icon **at the top right**. Menu labels are in English.
 | **Enable auto-sync (Hardcover)** | Hardcover | — |
 | **Enable auto-sync (Readwise)** | Readwise | — |
 | **Enable auto-sync** | — | That service |
-| **Manually link book** / **Unlink book** | Hardcover | That service |
+| **Manually link book (Hardcover)** / **Unlink book (Hardcover)** | Hardcover | — |
+| **Manually link book (Readwise)** / **Unlink book (Readwise)** | Readwise | — |
+| **Manually link book** / **Unlink book** | — | That service |
 | **Update book status** | Hardcover | That service (“Paused” is Hardcover only) |
 | **Write a review** (stars + review) | Hardcover | That service |
 | **Open reading journal**, **All annotations** | Hardcover | Hardcover only |
@@ -289,10 +291,14 @@ Readwise-only mode.
 
 ### Linking the right book
 
-**Hardcover:** choose **Manually link book**, then search for and select the book
-or edition. In dual mode this never replaces an existing Readwise link.
+Each service keeps its own link. In dual mode the menu has one entry per
+service, and the search window title names the service it searches: **Link to
+Hardcover.app** or **Link to Readwise Books**.
 
-<img src="screenshots/linking.png" alt="Manually link book: Hardcover search results with Select book and Editions buttons" width="320">
+**Hardcover:** choose **Manually link book (Hardcover)** (**Manually link book**
+in Hardcover-only mode), then search for and select the book or edition.
+
+<img src="screenshots/linking.png" alt="Link to Hardcover.app: search results with Select book and Editions buttons" width="320">
 
 *Hardcover search results. **Editions** picks a specific edition.*
 
@@ -300,13 +306,14 @@ or edition. In dual mode this never replaces an existing Readwise link.
 there is no ISBN. If it picks the wrong one:
 
 1. Add the right book to your **Readwise Books library** first. Search only
-   covers your library, not the whole Readwise catalog.
-2. In dual mode, temporarily set `provider = readwise` over USB, then close and
-   reopen the book.
-3. If the book is already linked, choose **Unlink book** first.
-4. Choose **Manually link book**, search for the book and select it.
-5. If you changed mode, set `provider = dual` again over USB, then close and
-   reopen the book.
+   covers your library, not the whole Readwise catalog, and finds books whose
+   title and author contain the search text: shorten it if nothing matches.
+2. If the book is already linked, choose **Unlink book (Readwise)** first
+   (**Unlink book** in Readwise-only mode).
+3. Choose **Manually link book (Readwise)** (**Manually link book** in
+   Readwise-only mode), search for the book and select it.
+4. Close and reopen the book: the reading session in progress keeps the link it
+   started with.
 
 Notes:
 

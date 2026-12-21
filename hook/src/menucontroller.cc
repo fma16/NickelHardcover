@@ -87,7 +87,8 @@ enum MenuOption {
   SETTINGS,
   SIGNIN,
   READWISE_ENABLED,
-  READWISE_SIGNIN
+  READWISE_SIGNIN,
+  READWISE_LINK
 };
 
 void MenuController::showMainMenu() {
@@ -98,6 +99,14 @@ void MenuController::showMainMenu() {
   SyncController *syncController = SyncController::getInstance();
   QString contentId = syncController->contentId;
   Settings *settings = Settings::getInstance();
+
+  // Each service has its own link. In dual mode, the suffix names the service searched.
+  auto linkItem = [&](bool readwise) -> Item {
+    QString text = settings->getLinkedId(contentId, readwise).isEmpty() ? "Manually link book" : "Unlink book";
+    if (settings->isDual())
+      text += readwise ? " (Readwise)" : " (Hardcover)";
+    return {text, readwise ? MenuOption::READWISE_LINK : MenuOption::LINK, false, false};
+  };
 
   QList<Item> readwiseItems;
   if (settings->isDual()) {
@@ -122,8 +131,10 @@ void MenuController::showMainMenu() {
          MenuOption::TOGGLE_ENABLED, false, syncController->notRealBook},
     };
     items += readwiseItems;
+    items.append(linkItem(settings->isReadwise()));
+    if (settings->isDual() && settings->isSignedIn(true))
+      items.append(linkItem(true));
     items += {
-        {settings->getLinkedId(contentId).isEmpty() ? "Manually link book" : "Unlink book", MenuOption::LINK},
         {"Update book status", MenuOption::BOOK_STATUS},
         {"Open reading journal", MenuOption::JOURNAL, false, settings->isReadwise()},
         {"Write a review", MenuOption::REVIEW},
@@ -135,6 +146,7 @@ void MenuController::showMainMenu() {
     if (settings->isDual() && settings->isSignedIn(true)) {
       items.append({"Sync now (Readwise Books)", MenuOption::SYNC_NOW, false, !syncController->isEnabled()});
       items += readwiseItems;
+      items.append(linkItem(true));
       items.append({"Settings", MenuOption::SETTINGS});
     } else {
       items += readwiseItems;
@@ -227,13 +239,16 @@ void MenuController::triggered(const QAction *action) {
     break;
   }
 
-  case MenuOption::LINK: {
+  case MenuOption::LINK:
+  case MenuOption::READWISE_LINK: {
     SyncController *ctl = SyncController::getInstance();
+    Settings *settings = Settings::getInstance();
+    bool readwise = value == MenuOption::READWISE_LINK;
 
-    if (Settings::getInstance()->getLinkedId(ctl->contentId).isEmpty()) {
-      SearchDialog::show(ctl->contentId);
+    if (settings->getLinkedId(ctl->contentId, readwise).isEmpty()) {
+      SearchDialog::show(ctl->contentId, readwise);
     } else {
-      Settings::getInstance()->setLinkedId(ctl->contentId, QString());
+      settings->setLinkedId(ctl->contentId, QString(), readwise);
     }
     break;
   }

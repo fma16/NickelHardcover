@@ -33,8 +33,9 @@ sur l'installation et l'utilisation, avec les avertissements essentiels visibles
   pas répercutées, et rien ne garantit que ces surlignages apparaissent dans
   Readwise Books. Ce réglage est distinct de `sync_annotations` (Hardcover).
 - Le firmware Kobo 5.x n'est pas pris en charge. Les captures de `screenshots/`
-  viennent d'une vraie Kobo en mode `dual` (build `33f2e66`) ; les refaire si
-  l'interface change.
+  viennent d'une vraie Kobo en mode `dual` (build `33f2e66`), sauf `linking.png`,
+  capturée sur [Nickel émulé](#nickel-emule) avec le compte Hardcover de test ;
+  les refaire si l'interface change.
 
 ## Organisation du code
 
@@ -423,10 +424,13 @@ Limites de l'émulation :
 - Une reprise de la file Readwise ne doit ni rejouer une session acceptée ni
   acquitter la progression d'un intervalle encore actif. Les résultats incertains
   bloquent Readwise seulement, pas Hardcover.
-- En double mode, les associations Readwise existantes sont conservées. Pour en
-  modifier une via le menu de recherche, passer temporairement en mode Readwise
-  seul puis revenir à `dual`, en fermant et rouvrant le livre à chaque changement.
-  Les sessions déjà sauvegardées gardent leur association.
+- Chaque service a sa propre association manuelle. En double mode, le menu
+  propose « Manually link book (Hardcover) » et « (Readwise) » ; le dialogue de
+  recherche nomme le service cherché et `search --service` cible ce service.
+  Sans `--service`, `search` suit `provider` (Hardcover en mode `dual`). Une
+  nouvelle association Readwise vaut pour les intervalles commencés ensuite :
+  fermer et rouvrir le livre. Les sessions déjà sauvegardées gardent leur
+  association.
 
 ## Configuration et invariants Readwise
 

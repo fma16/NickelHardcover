@@ -7,12 +7,12 @@
 #include "../cover.h"
 #include "../files.h"
 #include "../nickelhardcover.h"
-#include "../settings.h"
 #include "../synccontroller.h"
 #include "../widgets/elidedlabel.h"
 #include "bookrow.h"
 
-BookRow::BookRow(const SearchResult &result, QWidget *parent) : QFrame(parent), id(result.id.value_or_default()) {
+BookRow::BookRow(const SearchResult &result, bool showEditions, QWidget *parent)
+    : QFrame(parent), id(result.id.value_or_default()) {
   setStyleSheet(R"(
     [qApp_deviceIsTrilogy=true] BookRow {
       padding: 12px;
@@ -105,7 +105,7 @@ BookRow::BookRow(const SearchResult &result, QWidget *parent) : QFrame(parent), 
 
   button = construct_N3ButtonLabel(this);
   button->setText("Editions");
-  button->setVisible(!Settings::getInstance()->isReadwise());
+  button->setVisible(showEditions);
   buttons->addWidget(button, 0, Qt::AlignLeft);
   QObject::connect(button, SIGNAL(tapped(bool)), this, SLOT(editionsTapped()));
 

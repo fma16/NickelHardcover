@@ -78,8 +78,9 @@ CLI *CLI::setUserBook(float rating, const QString &text, bool spoilers, bool spo
   return new CLI(arguments);
 }
 
-CLI *CLI::search(const QString &query, int limit, int page) {
-  return new CLI({"search", "--limit", QString::number(limit), "--page", QString::number(page), "--query", query});
+CLI *CLI::search(const QString &query, int limit, int page, bool readwise) {
+  return new CLI({"search", "--service", readwise ? "readwise" : "hardcover", "--limit", QString::number(limit),
+                  "--page", QString::number(page), "--query", query});
 }
 
 CLI *CLI::update(const QString &contentId, int percentage, bool silent, bool readwise) {
@@ -304,7 +305,7 @@ void CLI::processFinished(int exitCode) {
         }
         ConfirmationDialog *dialog = ConfirmationDialogFactory__getConfirmationDialog(nullptr);
         ConfirmationDialog__setAcceptButtonText(
-            dialog, Settings::getInstance()->getLinkedId(contentId).isEmpty() ? "Link book" : "Unlink book");
+            dialog, Settings::getInstance()->getLinkedId(contentId, readwise).isEmpty() ? "Link book" : "Unlink book");
         ConfirmationDialog__setRejectButtonText(dialog, "Cancel");
         ConfirmationDialog__setTitle(dialog, readwise ? "Readwise Books" : "Hardcover.app");
         ConfirmationDialog__setText(dialog, describeBookError(contentId, message));
@@ -345,10 +346,10 @@ void CLI::processFinished(int exitCode) {
 void CLI::linkBook() {
   nh_log("CLI::linkBook()");
 
-  if (Settings::getInstance()->getLinkedId(contentId).isEmpty()) {
-    SearchDialog::show(contentId);
+  if (Settings::getInstance()->getLinkedId(contentId, readwise).isEmpty()) {
+    SearchDialog::show(contentId, readwise);
   } else {
-    Settings::getInstance()->setLinkedId(contentId, QString());
+    Settings::getInstance()->setLinkedId(contentId, QString(), readwise);
   }
 
   deleteLater();

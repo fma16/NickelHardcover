@@ -425,6 +425,23 @@ fn readwise_update_errors_do_not_offer_hardcover_linking_or_hide_auth_failures()
   let error = crate::commands::update::run(&mut fixture.context, &args).unwrap_err();
   assert_eq!(error.downcast_ref::<ExpectedError>().unwrap().as_ref(), "ReadwiseAuth");
   assert!(!error.to_string().contains("Hardcover:"));
+  // Manual linking in dual mode searches the service the menu entry names.
+  let args = crate::commands::search::Search::from_args(
+    &["search"],
+    &[
+      "--service",
+      "readwise",
+      "--limit",
+      "5",
+      "--page",
+      "1",
+      "--query",
+      "book",
+    ],
+  )
+  .unwrap();
+  let error = crate::commands::search::run(&mut fixture.context, args).unwrap_err();
+  assert_eq!(error.downcast_ref::<ExpectedError>().unwrap().as_ref(), "ReadwiseAuth");
   // Exercise real HTTP failures through the same mapper used by update, not
   // just the missing-token check. Retain both services' messages in dual mode.
   for (status, code) in [

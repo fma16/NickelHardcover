@@ -10,7 +10,7 @@ class BookRow : public QFrame {
   Q_OBJECT
 
 public:
-  BookRow(const SearchResult &result, QWidget *parent = nullptr);
+  BookRow(const SearchResult &result, bool showEditions, QWidget *parent = nullptr);
 
 public Q_SLOTS:
   void selectTapped() { selected(id); }

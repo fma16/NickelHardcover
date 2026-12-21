@@ -13,7 +13,9 @@
 #include "bookrow.h"
 #include "searchdialog.h"
 
-SearchDialog::SearchDialog(const QString &contentId) : Dialog("Manually link book"), contentId(contentId) {
+// The title names the searched service: in dual mode each service has its own link.
+SearchDialog::SearchDialog(const QString &contentId, bool readwise)
+    : Dialog(readwise ? "Link to Readwise Books" : "Link to Hardcover.app"), contentId(contentId), readwise(readwise) {
   setStyleSheet(R"(
     [qApp_deviceIsTrilogy=true] TouchLineEdit {
       margin: 0 20px;
@@ -78,25 +80,27 @@ void SearchDialog::commit() {
 void SearchDialog::requestPage(int index) {
   QString query = lineEdit->text();
 
-  BookRow *dummy = new BookRow(SearchResult(), this);
+  BookRow *dummy = new BookRow(SearchResult(), !readwise, this);
   int limit = pages->getAvailableHeight() / dummy->sizeHint().height();
   dummy->deleteLater();
 
-  CLI *cli = CLI::search(query, limit, index);
+  CLI *cli = CLI::search(query, limit, index, readwise);
   QObject::connect(cli, &CLI::response, this, &SearchDialog::response);
   QObject::connect(cli, &CLI::failure, this, &SearchDialog::closeDialog);
 }
 
 void SearchDialog::response(const Messages &message) {
   if (!message.isSearchPages()) {
-    ConfirmationDialogFactory__showErrorDialog("Hardcover.app", "Unexpected CLI response for <i>search</i>");
+    ConfirmationDialogFactory__showErrorDialog(readwise ? "Readwise Books" : "Hardcover.app",
+                                               "Unexpected CLI response for <i>search</i>");
     return;
   }
 
   int length = message.search_pages->results.size();
 
   if (length < 1) {
-    pages->setStatusText("No results found.");
+    // Readwise searches only the user's library, not a catalog.
+    pages->setStatusText(readwise ? "No book in your Readwise library matches this search." : "No results found.");
     return;
   }
 
@@ -108,7 +112,7 @@ void SearchDialog::response(const Messages &message) {
   results->setSpacing(0);
 
   for (int i = 0; i < length; i++) {
-    BookRow *row = new BookRow(message.search_pages->results.at(i));
+    BookRow *row = new BookRow(message.search_pages->results.at(i), !readwise);
     if (i == 0) {
       row->setProperty("noBorder", true);
     }
@@ -133,6 +137,6 @@ void SearchDialog::editions(const QString &id) {
 
 void SearchDialog::selected(const QString &id) {
   nh_log("SearchDialog::selected(%s)", qPrintable(id));
-  Settings::getInstance()->setLinkedId(contentId, id);
+  Settings::getInstance()->setLinkedId(contentId, id, readwise);
   dialog->deleteLater();
 }

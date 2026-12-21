@@ -1,4 +1,4 @@
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use argh::FromArgs;
 use graphql_client::GraphQLQuery;
 use serde_json::Value;
@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::appcontext::AppContext;
 use crate::config::VERSION;
 use crate::messages::{Messages, SearchPages, SearchResult, Series};
-use crate::utils::{GraphQLQueryExt, send_msg};
+use crate::utils::{ExpectedError, GraphQLQueryExt, send_msg};
 
 #[derive(GraphQLQuery)]
 #[graphql(
@@ -33,11 +33,27 @@ pub struct Search {
   /// search query
   #[argh(option)]
   query: String,
+
+  /// search only this service (hardcover or readwise), without changing config
+  #[argh(option)]
+  service: Option<String>,
 }
 
 pub fn run(context: &mut AppContext, args: Search) -> Result<()> {
-  if context.config.provider == "readwise" {
-    return crate::readwise::search(context, &args.query, args.limit, args.page);
+  // Without --service, dual mode searches Hardcover, its primary provider.
+  let provider = match context.config.provider.as_str() {
+    "readwise" => "readwise",
+    _ => "hardcover",
+  };
+  match args.service.as_deref().unwrap_or(provider) {
+    "readwise" => {
+      return crate::readwise::search(context, &args.query, args.limit, args.page)
+        .map_err(|error| crate::readwise::sync_error(&error, None));
+    }
+    "hardcover" => {}
+    _ => bail!(ExpectedError::InvalidConfig(
+      "service must be hardcover or readwise".into()
+    )),
   }
   log::info!("{VERSION} {args:?}");
 

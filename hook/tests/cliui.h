@@ -9,5 +9,5 @@ public:
 };
 class SearchDialog {
 public:
-  static void show(const QString &) { (new QDialog)->open(); }
+  static void show(const QString &, bool) { (new QDialog)->open(); }
 };

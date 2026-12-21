@@ -25,7 +25,7 @@ public:
   static CLI *getUserBook();
   static CLI *setUserBook(int status);
   static CLI *setUserBook(float rating, const QString &text, bool spoilers, bool sponsored);
-  static CLI *search(const QString &query, int limit, int page);
+  static CLI *search(const QString &query, int limit, int page, bool readwise);
   static CLI *update(const QString &contentId, int percentage, bool silent, bool readwise);
 
 public Q_SLOTS:

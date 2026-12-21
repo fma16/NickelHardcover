@@ -20,8 +20,8 @@ public:
   bool isEnabled(const QString &contentId) const { return isEnabled(contentId, isReadwise()); }
   bool isEnabled(const QString &contentId, bool readwise) const;
 
-  void setLinkedId(const QString &contentId, const QString &value) {
-    setValue(contentId, "linkedbook", value, isReadwise());
+  void setLinkedId(const QString &contentId, const QString &value, bool readwise) {
+    setValue(contentId, "linkedbook", value, readwise);
   }
   QString getLinkedId(const QString &contentId) const { return getLinkedId(contentId, isReadwise()); }
   QString getLinkedId(const QString &contentId, bool readwise) const {
