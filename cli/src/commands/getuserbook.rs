@@ -73,6 +73,47 @@ pub struct Book {
   pub book_id: i64,
   pub edition_id: i64,
   pub pages: i64,
+  pub details: EditionDetails,
+}
+
+/// Description of the edition `get_book` chose, for the plugin's Settings.
+pub struct EditionDetails {
+  pub title: Option<String>,
+  pub author: Option<String>,
+  pub format: Option<String>,
+  pub publisher: Option<String>,
+  pub release_date: Option<String>,
+  pub isbn: Option<String>,
+}
+
+impl EditionDetails {
+  fn new(edition: &get_edition::Edition, book_title: Option<&String>) -> Self {
+    let authors = edition
+      .contributions
+      .iter()
+      .filter_map(|c| c.author.as_ref().map(|a| a.name.clone()))
+      .collect::<Vec<_>>();
+    Self {
+      title: edition.title.clone().or(book_title.cloned()),
+      author: (!authors.is_empty()).then(|| authors.join(", ")),
+      format: edition
+        .edition_format
+        .clone()
+        .filter(|f| !f.trim().is_empty())
+        .or(match edition.reading_format_id {
+          1 => Some("Physical book".into()),
+          4 => Some("Ebook".into()),
+          _ => None,
+        }),
+      publisher: edition.publisher.as_ref().and_then(|p| p.name.clone()),
+      release_date: edition.release_date.clone(),
+      isbn: edition
+        .isbn_13
+        .clone()
+        .or(edition.isbn_10.clone())
+        .or(edition.asin.clone()),
+    }
+  }
 }
 
 pub fn get_book(context: &mut AppContext, isbn: Vec<String>, linked_id: i64) -> Result<Book> {
@@ -104,7 +145,7 @@ pub fn get_book(context: &mut AppContext, isbn: Vec<String>, linked_id: i64) -> 
   })?;
   let user_book = book.user_books.into_iter().next();
 
-  let edition_id = user_book
+  let edition = user_book
     .as_ref()
     .and_then(|user_book| user_book.user_book_reads.first())
     .and_then(|read| read.edition.as_ref())
@@ -126,8 +167,9 @@ pub fn get_book(context: &mut AppContext, isbn: Vec<String>, linked_id: i64) -> 
         "Unable to find an edition for book <i>{}</i>. Does the book have any non-audiobook editions?",
         book.id
       ))
-    })?
-    .id;
+    })?;
+  let edition_id = edition.id;
+  let details = EditionDetails::new(edition, book.title.as_ref());
 
   let pages = user_book.as_ref()
     .and_then(|user_book| user_book.user_book_reads.first())
@@ -156,5 +198,6 @@ pub fn get_book(context: &mut AppContext, isbn: Vec<String>, linked_id: i64) -> 
     book_id: book.id,
     edition_id,
     pages,
+    details,
   })
 }

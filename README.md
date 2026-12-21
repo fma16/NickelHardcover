@@ -294,6 +294,14 @@ Readwise-only mode.
 Each service finds the book on its own and keeps its own link: linking or
 unlinking a book for one service never changes the other.
 
+To check a link, open the plugin's **Settings** from the book: **This book**
+shows, for each service, the book and edition the last sync found. **Details**
+opens its title, author, format, publisher, date, ISBN/ASIN and IDs, and says
+whether you linked it manually. These details are saved at each sync, so they
+show offline, but a book never synced yet has none. After you change a link,
+sync once to update them. For Hardcover, **Change edition** picks another
+edition of the same book.
+
 | | `dual` mode | Single-service mode |
 | --- | --- | --- |
 | Link | **Manually link book (Hardcover)** or **(Readwise)** | **Manually link book** |

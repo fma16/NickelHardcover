@@ -43,6 +43,25 @@ QVariant Settings::getValue(const QString &contentId, const QString &key, bool r
   return library->value(getPath(contentId, key, readwise), defaultValue);
 }
 
+static const QStringList bookLinkKeys = {"book_id", "edition_id", "title",     "author",    "format",
+                                         "publisher", "release_date", "isbn", "linked_id", "saved_at"};
+
+// One key per field keeps library.ini readable; absent fields remove stale values.
+void Settings::setBookLink(const QString &contentId, bool readwise, const QVariantMap &link) {
+  for (const QString &key : bookLinkKeys)
+    setValue(contentId, "link/" + key, link.value(key), readwise);
+}
+
+QVariantMap Settings::getBookLink(const QString &contentId, bool readwise) const {
+  QVariantMap link;
+  for (const QString &key : bookLinkKeys) {
+    QVariant value = getValue(contentId, "link/" + key, readwise);
+    if (value.isValid())
+      link.insert(key, value);
+  }
+  return link;
+}
+
 bool Settings::isEnabled(const QString &contentId, bool readwise) const {
   bool defaultValue = config->value("auto_sync_default", false).toBool();
   return getValue(contentId, "enabled", readwise, defaultValue).toBool();

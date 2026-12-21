@@ -45,6 +45,7 @@ sur l'installation et l'utilisation, avec les avertissements essentiels visibles
 | `hook/src/synccontroller.cc`, `syncqueue.cc` | Cycle de lecture, déclencheurs et files indépendantes par service |
 | `hook/src/readwisesessions.cc` | Capture et persistance des intervalles Readwise |
 | `hook/src/settings.*`, `hook/res/config_example.ini` | Configuration Qt, réglages par livre et exemple distribué |
+| `hook/src/settings/booklinkdialog.*` | Fiche de l'association du livre ouvert (section « This book » de Settings) |
 | `hook/src/cli.cc`, `cli/src/messages.rs` | Communication entre le plugin Qt et la CLI Rust |
 | `cli/qt_codegen/` | Génération de `hook/src/messages.h` à partir des messages Rust |
 | `cli/src/main.rs`, `cli/src/commands/` | Commandes et sélection du fournisseur |
@@ -410,6 +411,16 @@ Limites de l'émulation :
   `--linked-id` appartient alors à Hardcover ; Readwise utilise les associations
   de ses sessions et de son cache. Avec `--service`, cet identifiant appartient au
   service explicitement ciblé. Ne jamais persister ce choix ponctuel dans `config.ini`.
+- La CLI émet un message `BookLink` (service, livre, édition, titre, auteur,
+  format, éditeur, date, ISBN/ASIN) chaque fois qu'une synchronisation résout un
+  livre : Hardcover dans `update`, depuis la requête `GetEdition` existante ;
+  Readwise à chaque `GET /books?ids=` d'un livre connu, y compris après la
+  création d'un livre et son premier envoi. Aucune requête n'est ajoutée pour
+  cela. `CLI::processFinished` l'enregistre sous `<livre>/link/…` de
+  `library.ini` (préfixe `readwise/` pour Readwise) sans le passer à `response()` :
+  les appelants qui attendent un seul type de réponse ne doivent pas le voir.
+  Settings lit ces champs hors ligne ; `link/linked_id` mémorise l'association
+  manuelle en vigueur lors de l'enregistrement pour signaler un changement depuis.
 - Le `error_code` d'une erreur CLI décide de l'action du hook (`hook/src/cli.cc`) ;
   les variantes sont dans `ExpectedError` (`cli/src/utils.rs`). `Unauthorized`
   ouvre le dialogue de connexion, `BookNotFound` propose de lier ou délier le

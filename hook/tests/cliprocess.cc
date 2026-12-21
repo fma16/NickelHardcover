@@ -106,6 +106,45 @@ int main(int argc, char **argv) {
     waitFor([&] { return !hardcover.running; });
     assert(!hardcover.failed);
     assert(Settings::getInstance()->getLastProgress("retry", false) == 43);
+  } else if (scenario == "book-link") {
+    // A sync reports the resolved book: it is stored per service, never passed
+    // to response() (getUserBook expects only a UserBook), and a later report
+    // without a field clears that field instead of keeping a stale value.
+    Settings *settings = Settings::getInstance();
+    settings->setLinkedId("book", "28722", false);
+    auto run = [&](const QString &json) {
+      executable("#!/bin/sh\necho '" + json + "'\necho '{\"kind\":\"UserBook\",\"user_book_id\":1,\"status_id\":2,"
+                 "\"review_has_spoilers\":false,\"sponsored_review\":false}'\n");
+      int responses = 0, successes = 0;
+      CLI *cli = CLI::update("book", 43, true, false);
+      QObject::connect(cli, &CLI::response, [&](Messages message) {
+        assert(message.isUserBook());
+        ++responses;
+      });
+      QObject::connect(cli, &CLI::success, [&] { ++successes; });
+      waitFor([&] { return successes > 0; });
+      assert(responses == 1);
+    };
+    run("{\"kind\":\"BookLink\",\"service\":\"hardcover\",\"content_id\":\"other/book\",\"book_id\":28722,"
+        "\"edition_id\":31245012,\"title\":\"Frankenstein\",\"author\":\"Mary Shelley\",\"format\":\"Ebook\","
+        "\"publisher\":\"Penguin\",\"release_date\":\"2018-05-01\",\"isbn\":\"9781503290280\"}");
+    QVariantMap link = settings->getBookLink("other/book", false);
+    assert(link.value("title") == "Frankenstein" && link.value("publisher") == "Penguin");
+    assert(link.value("book_id").toLongLong() == 28722 && link.value("edition_id").toLongLong() == 31245012);
+    assert(!link.contains("linked_id"));
+    assert(QDateTime::fromString(link.value("saved_at").toString(), Qt::ISODate).isValid());
+    assert(settings->getBookLink("other/book", true).isEmpty());
+    run("{\"kind\":\"BookLink\",\"service\":\"hardcover\",\"content_id\":\"book\",\"book_id\":28722,"
+        "\"title\":\"Frankenstein\"}");
+    assert(settings->getBookLink("book", false).value("linked_id") == "28722");
+    run("{\"kind\":\"BookLink\",\"service\":\"readwise\",\"content_id\":\"other/book\",\"book_id\":8260170,"
+        "\"title\":\"Frankenstein\"}");
+    assert(settings->getBookLink("other/book", true).value("book_id").toLongLong() == 8260170);
+    assert(settings->getBookLink("other/book", false).value("publisher") == "Penguin");
+    run("{\"kind\":\"BookLink\",\"service\":\"hardcover\",\"content_id\":\"other/book\",\"book_id\":28722,"
+        "\"title\":\"Frankenstein\"}");
+    link = settings->getBookLink("other/book", false);
+    assert(link.value("title") == "Frankenstein" && !link.contains("publisher") && !link.contains("edition_id"));
   } else if (scenario == "missing" || scenario == "not-executable") {
     if (scenario == "not-executable")
       executable("#!/bin/sh\nexit 0\n", false);

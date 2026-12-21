@@ -1,3 +1,4 @@
+#include <QDateTime>
 #include <QJsonDocument>
 #include <QProcess>
 #include <QTimer>
@@ -262,6 +263,32 @@ void CLI::processFinished(int exitCode) {
     case Messages::Kind::Log:
       nh_log("%s", qPrintable(msg.log->message));
       break;
+
+    case Messages::Kind::BookLink: {
+      // Stored here rather than emitted, so callers expecting one response kind
+      // (such as getUserBook) never see it.
+      const BookLink &link = *msg.book_link;
+      bool readwiseLink = link.service == "readwise";
+      Settings *settings = Settings::getInstance();
+      QVariantMap values;
+      values["book_id"] = link.book_id;
+      if (link.edition_id)
+        values["edition_id"] = *link.edition_id;
+      const QList<QPair<QString, Optional<QString>>> texts = {
+          {"title", link.title},   {"author", link.author},           {"format", link.format},
+          {"publisher", link.publisher}, {"release_date", link.release_date}, {"isbn", link.isbn}};
+      for (const QPair<QString, Optional<QString>> &text : texts) {
+        if (text.second)
+          values[text.first] = *text.second;
+      }
+      // Lets Settings tell a manual link apart and notice a link changed since.
+      QString linkedId = settings->getLinkedId(link.content_id, readwiseLink);
+      if (!linkedId.isEmpty())
+        values["linked_id"] = linkedId;
+      values["saved_at"] = QDateTime::currentDateTimeUtc().toString(Qt::ISODate);
+      settings->setBookLink(link.content_id, readwiseLink, values);
+      break;
+    }
 
     case Messages::Kind::Error:
       if (msg.error->error_code == "Unauthorized") {

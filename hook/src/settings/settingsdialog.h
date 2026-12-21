@@ -29,6 +29,7 @@ private:
   MenuRow *username = nullptr;
 
   MenuRow *buildAccount();
+  QFrame *buildThisBook();
   QFrame *buildGeneral();
   QFrame *buildHardcover();
   QFrame *buildReadwise();

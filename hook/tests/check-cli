@@ -22,7 +22,7 @@ export QT_QPA_PLATFORM=offscreen
 if (($#)); then
   "$scratch/test" "$@"
 else
-  for scenario in missing not-executable network-retry; do
+  for scenario in missing not-executable network-retry book-link; do
     rm -f "$scratch/onboard/.adds/NickelHardcover/CLI"
     "$scratch/test" "$scenario"
   done

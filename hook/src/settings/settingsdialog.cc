@@ -9,6 +9,7 @@
 #include "../signin/signindialog.h"
 #include "../synccontroller.h"
 #include "../widgets/label.h"
+#include "booklinkdialog.h"
 #include "checkboxrow.h"
 #include "menurow.h"
 #include "settingsdialog.h"
@@ -163,7 +164,7 @@ void SettingsDialog::buildPages() {
   rows->setSpacing(0);
   rows->setContentsMargins(0, 0, 0, 0);
 
-  QList<QFrame *> sections = {buildGeneral(),  buildHardcover(),      buildReadwise(),
+  QList<QFrame *> sections = {buildThisBook(), buildGeneral(),        buildHardcover(), buildReadwise(),
                               buildAutoSync(), buildQueuedProgress(), buildAdvanced()};
   int availableHeight = pages->getAvailableHeight();
   int pageHeight = 0;
@@ -213,6 +214,43 @@ QFrame *SettingsDialog::buildGeneral() {
   checkboxRow = new CheckboxRow("Retry sync when Wi-Fi reconnects", settings->getRetryOnNetwork());
   QObject::connect(checkboxRow, &CheckboxRow::triggered, settings, &Settings::setRetryOnNetwork);
   layout->addWidget(checkboxRow);
+
+  return frame;
+}
+
+// Where the open book is linked on each service, from the details saved at its last sync.
+QFrame *SettingsDialog::buildThisBook() {
+  QFrame *frame = new QFrame(this);
+  QVBoxLayout *layout = new QVBoxLayout(frame);
+  layout->setSpacing(0);
+  layout->setContentsMargins(0, 0, 0, 0);
+
+  SyncController *ctl = SyncController::getInstance();
+  QString contentId = ctl->contentId;
+  if (contentId.isEmpty() || ctl->notRealBook)
+    return frame;
+
+  layout->addWidget(new Label(Label::Avenir, "This book"));
+
+  Settings *settings = Settings::getInstance();
+  bool first = true;
+  for (bool readwise : {false, true}) {
+    if (!settings->usesService(readwise))
+      continue;
+
+    QString heading =
+        QString(readwise ? "Readwise: " : "Hardcover: ") + BookLinkDialog::summary(contentId, readwise);
+    MenuRow *row = new MenuRow(heading, MenuRowType::Tap, {{"Details", true}}, {}, true);
+    QObject::connect(row, &MenuRow::triggered, this, [this, contentId, readwise]() {
+      BookLinkDialog *sheet = BookLinkDialog::show(contentId, readwise);
+      // Settings would show the old link; reopening it shows the new one.
+      QObject::connect(sheet, &BookLinkDialog::changed, this, &SettingsDialog::closeDialog);
+    });
+    if (first)
+      row->setProperty("noBorder", true);
+    first = false;
+    layout->addWidget(row);
+  }
 
   return frame;
 }

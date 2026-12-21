@@ -2,6 +2,20 @@ fragment Edition on editions {
   id
   pages
   reading_format_id
+  title
+  edition_format
+  release_date
+  isbn_13
+  isbn_10
+  asin
+  publisher {
+    name
+  }
+  contributions(where: { _or: [{ contribution: { _is_null: true } }, { contribution: { _eq: "Author" } }] }) {
+    author {
+      name
+    }
+  }
 }
 
 query GetEdition($isbn: [String!]!, $linked_id: Int!, $user_id: Int!) {
@@ -20,6 +34,7 @@ query GetEdition($isbn: [String!]!, $linked_id: Int!, $user_id: Int!) {
     limit: 1
   ) {
     id
+    title
     pages
     default_ebook_edition {
       ...Edition

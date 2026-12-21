@@ -18,7 +18,7 @@ use crate::{
   appcontext::AppContext,
   config::Config,
   database::{get_bookmarks, get_title_author},
-  messages::{Messages, SearchPages, SearchResult, User, UserBook},
+  messages::{BookLink, Messages, SearchPages, SearchResult, User, UserBook},
   utils::{ExpectedError, normalize_identifiers, send_msg},
 };
 
@@ -425,7 +425,7 @@ impl Client {
     db.execute_batch("CREATE TABLE IF NOT EXISTS books (content_id TEXT PRIMARY KEY, book_id INTEGER NOT NULL)")?;
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     if let Some(id) = linked_id {
-      self.book(id)?;
+      send_link(content_id, &self.book(id)?)?;
       if !content_id.is_empty() {
         tx.execute(
           "INSERT OR REPLACE INTO books VALUES (?1, ?2)",
@@ -442,7 +442,7 @@ impl Client {
       .optional()?
     {
       ensure!(id > 0, ExpectedError::BookNotFound("A previous book creation had an uncertain outcome. Find the book in Readwise and link it manually before retrying.".into()));
-      self.book(id)?;
+      send_link(content_id, &self.book(id)?)?;
       return Ok(id);
     }
     let product = match normalize_identifiers(context, None, Some(content_id)) {
@@ -578,7 +578,8 @@ impl Client {
         .context("Acknowledged session has no Readwise book ID")?;
       // A book can be deleted after the session was accepted, including while
       // the device is offline. Do not resurrect it during a shelf-update retry.
-      self.book(id)?;
+      // This read also describes a book created during this sync.
+      send_link(&session.content_id, &self.book(id)?)?;
       // 1.0 is the exact API boundary; rounding near-complete books up is wrong.
       #[allow(clippy::float_cmp)]
       let finished = session.percent_at_end == 1.0;
@@ -712,6 +713,27 @@ impl Client {
     }
     Ok(())
   }
+}
+
+/// Reports the Readwise book and catalog edition a Kobo book resolved to.
+fn send_link(content_id: &str, book: &Value) -> Result<()> {
+  if content_id.is_empty() {
+    return Ok(());
+  }
+  let text = |value: &Value| value.as_str().filter(|s| !s.trim().is_empty()).map(str::to_string);
+  let product = &book["product"];
+  send_msg!(&Messages::BookLink(BookLink {
+    service: "readwise".into(),
+    content_id: content_id.into(),
+    book_id: book["id"].as_i64().unwrap_or_default(),
+    edition_id: None,
+    title: text(&book["title"]),
+    author: text(&book["author"]),
+    format: text(&product["format"]),
+    publisher: None,
+    release_date: text(&product["publishing_date"]),
+    isbn: text(&product["isbn"]).or(text(&product["asin"])),
+  }))
 }
 
 pub fn sync(context: &mut AppContext, content_id: &str, linked_id: Option<i64>) -> Result<()> {

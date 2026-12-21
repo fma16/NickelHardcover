@@ -133,6 +133,23 @@ pub struct OAuthDevice {
   pub interval: u64,
 }
 
+/// Book and edition a sync resolved for a Kobo book. The plugin stores it to
+/// show the association in Settings, including offline.
+#[derive(Serialize)]
+pub struct BookLink {
+  /// "hardcover" or "readwise"
+  pub service: String,
+  pub content_id: String,
+  pub book_id: i64,
+  pub edition_id: Option<i64>,
+  pub title: Option<String>,
+  pub author: Option<String>,
+  pub format: Option<String>,
+  pub publisher: Option<String>,
+  pub release_date: Option<String>,
+  pub isbn: Option<String>,
+}
+
 #[derive(Serialize)]
 #[serde(tag = "kind")]
 pub enum Messages {
@@ -145,4 +162,5 @@ pub enum Messages {
   JournalList(JournalList),
   SearchPages(SearchPages),
   OAuthDevice(OAuthDevice),
+  BookLink(BookLink),
 }

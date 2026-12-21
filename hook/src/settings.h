@@ -28,6 +28,10 @@ public:
     return getValue(contentId, "linkedbook", readwise).toString();
   }
 
+  // Book and edition the last sync resolved, stored for Settings to show offline.
+  void setBookLink(const QString &contentId, bool readwise, const QVariantMap &link);
+  QVariantMap getBookLink(const QString &contentId, bool readwise) const;
+
   void setLastProgress(const QString &contentId, int value, bool readwise) {
     setValue(contentId, "progress", value, readwise);
   }

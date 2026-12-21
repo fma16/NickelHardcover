@@ -8,7 +8,8 @@ use crate::commands::getuserbook::get_book;
 use crate::commands::setuserbook::{update_or_insert_user_book, update_user_book::UserBookUpdateInput};
 use crate::commands::updatejournal::update_journal;
 use crate::config::VERSION;
-use crate::utils::{ExpectedError, GraphQLQueryExt, Percentage, normalize_identifiers};
+use crate::messages::{BookLink, Messages};
+use crate::utils::{ExpectedError, GraphQLQueryExt, Percentage, normalize_identifiers, send_msg};
 
 #[derive(GraphQLQuery)]
 #[graphql(
@@ -97,6 +98,19 @@ fn sync_hardcover(context: &mut AppContext, args: &Update) -> Result<()> {
 
   let (linked_id, isbn) = normalize_identifiers(context, args.linked_id, Some(&args.content_id))?;
   let book = get_book(context, isbn, linked_id)?;
+  let details = &book.details;
+  send_msg!(&Messages::BookLink(BookLink {
+    service: "hardcover".into(),
+    content_id: args.content_id.clone(),
+    book_id: book.book_id,
+    edition_id: Some(book.edition_id),
+    title: details.title.clone(),
+    author: details.author.clone(),
+    format: details.format.clone(),
+    publisher: details.publisher.clone(),
+    release_date: details.release_date.clone(),
+    isbn: details.isbn.clone(),
+  }))?;
   let (user_book_id, user_read_id, started_at) = update_or_insert_user_book(
     context,
     &book,
