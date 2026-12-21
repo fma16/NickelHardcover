@@ -25,7 +25,7 @@ use crate::{
 const BASE: &str = "https://readwise.io/books/api/v1";
 // Same host and token as Books: https://readwise.io/api_deets
 const HIGHLIGHTS: &str = "/api/v2/highlights/";
-const LINK_HELP: &str = "To change a Readwise link, use provider=readwise and Manually link book. In dual mode, switch temporarily, close and reopen the book, then return to dual and reopen it. Queued sessions keep their links; see README before changing them.";
+const LINK_HELP: &str = "To change the Readwise link, choose Unlink book (Readwise), then Manually link book (Readwise), without \"(Readwise)\" in Readwise-only mode, then close and reopen the book. Queued sessions keep their links; see README before changing them.";
 
 #[cfg(test)]
 mod tests;

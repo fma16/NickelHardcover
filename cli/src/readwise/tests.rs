@@ -415,7 +415,7 @@ fn readwise_update_errors_do_not_offer_hardcover_linking_or_hide_auth_failures()
   assert_eq!(error.downcast_ref::<ExpectedError>().unwrap().as_ref(), "ReadwiseAuth");
   assert!(error.to_string().contains("Hardcover: Unauthorized"));
   assert!(error.to_string().contains("readwise_token"));
-  assert!(message.contains("provider=readwise"), "{message}");
+  assert!(message.contains("Manually link book (Readwise)"), "{message}");
   assert!(!message.contains("Unlink it"));
   let args = crate::commands::update::Update::from_args(
     &["update"],

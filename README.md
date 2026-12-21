@@ -291,34 +291,45 @@ Readwise-only mode.
 
 ### Linking the right book
 
-Each service keeps its own link. In dual mode the menu has one entry per
-service, and the search window title names the service it searches: **Link to
-Hardcover.app** or **Link to Readwise Books**.
+Each service finds the book on its own and keeps its own link: linking or
+unlinking a book for one service never changes the other.
 
-**Hardcover:** choose **Manually link book (Hardcover)** (**Manually link book**
-in Hardcover-only mode), then search for and select the book or edition.
+| | `dual` mode | Single-service mode |
+| --- | --- | --- |
+| Link | **Manually link book (Hardcover)** or **(Readwise)** | **Manually link book** |
+| Remove a link | **Unlink book (Hardcover)** or **(Readwise)** | **Unlink book** |
+
+A linked book shows **Unlink book** instead of **Manually link book**: to
+replace a link, unlink first. The search window title names the service it
+searches, **Link to Hardcover.app** or **Link to Readwise Books**, and starts
+with the book's title and author.
+
+**Hardcover** finds the book by ISBN/ASIN only. If the book has no ISBN, or the
+plugin picks the wrong book or edition, choose **Manually link book
+(Hardcover)**, then **Select book**, or **Editions** to pick a specific
+edition. When **Sync now** cannot find the book on Hardcover, its error dialog
+also offers **Link book**. The new link is used from the next sync.
 
 <img src="screenshots/linking.png" alt="Link to Hardcover.app: search results with Select book and Editions buttons" width="320">
 
 *Hardcover search results. **Editions** picks a specific edition.*
 
-**Readwise:** the plugin finds the book by ISBN/ASIN, or by title and author if
-there is no ISBN. If it picks the wrong one:
+**Readwise** finds the book by ISBN/ASIN, or by title and author if there is no
+ISBN, and adds it to your Readwise library if needed. If it picks the wrong
+book:
 
-1. Add the right book to your **Readwise Books library** first. Search only
-   covers your library, not the whole Readwise catalog, and finds books whose
-   title and author contain the search text: shorten it if nothing matches.
-2. If the book is already linked, choose **Unlink book (Readwise)** first
-   (**Unlink book** in Readwise-only mode).
-3. Choose **Manually link book (Readwise)** (**Manually link book** in
-   Readwise-only mode), search for the book and select it.
-4. Close and reopen the book: the reading session in progress keeps the link it
-   started with.
+1. Add the right book to your **Readwise Books library** first. The search only
+   covers your library, not the whole Readwise catalog.
+2. Choose **Manually link book (Readwise)**, then **Select book** on the right
+   result. The search finds books whose title and author contain the whole
+   search text: if nothing matches, shorten it, for example to the title only.
+3. Close and reopen the book. The reading session in progress keeps the link it
+   started with; the new link applies from the next one.
 
 Notes:
 
-- Without an ISBN, a first sync (which sends the title and author) may be needed
-  before you can rate the book.
+- In Readwise-only mode, a book without an ISBN may need a first sync (which
+  sends the title and author) before you can rate it.
 - Sessions already saved keep the link they were recorded with. To fix the link
   of a session that has not been uploaded yet, follow the
   [advanced procedure](AGENTS.md#recuperation-des-sessions-readwise) instead of
